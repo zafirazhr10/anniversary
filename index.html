@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spotify – Anniversary Special Doni Perdana</title>
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;700;900&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root { --sp-green: #1ed760; --sp-black: #000000; --sp-dark: #121212; --sp-grey: #282828; --sp-light: #b3b3b3; --romance: #ff4d6d; }
+        body, html { margin: 0; padding: 0; background: var(--sp-black); color: white; font-family: 'Figtree', sans-serif; overflow: hidden; height: 100vh; }
+
+        /* --- DEKORASI BERGERAK --- */
+        .floating-heart { position: fixed; color: var(--romance); font-size: 20px; z-index: 1000; pointer-events: none; animation: floatUp 5s linear infinite; opacity: 0; }
+        @keyframes floatUp { 0% { transform: translateY(100vh) scale(0); opacity: 1; } 100% { transform: translateY(-10vh) scale(1.5); opacity: 0; } }
+        
+        /* --- LOCK SCREEN --- */
+        #lock-screen { position: fixed; inset: 0; background: #000; z-index: 10000; display: flex; flex-direction: column; justify-content: center; align-items: center; transition: 1s; }
+        .heart-gembok { font-size: 80px; cursor: pointer; animation: beat 1.2s infinite; filter: drop-shadow(0 0 20px var(--romance)); }
+        @keyframes beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+        .pin-input { display: none; margin-top: 20px; }
+        .pin-input input { width: 35px; height: 50px; background: #222; border: 1px solid var(--romance); border-radius: 8px; color: white; text-align: center; font-size: 1.2rem; margin: 0 3px; }
+
+        /* --- LAYOUT UTAMA --- */
+        #main-app { display: none; grid-template-columns: 260px 1fr 300px; grid-template-rows: 1fr 90px; height: 100vh; gap: 8px; padding: 8px; box-sizing: border-box; }
+
+        /* Sidebar */
+        .sidebar { background: var(--sp-dark); border-radius: 8px; padding: 15px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+        .nav-item { display: flex; align-items: center; gap: 15px; color: var(--sp-light); cursor: pointer; padding: 10px; border-radius: 5px; font-weight: bold; transition: 0.3s; }
+        .nav-item:hover, .nav-item.active { color: white; background: #1a1a1a; }
+        .timeline-container { flex-grow: 1; overflow-y: auto; margin-top: 10px; border-top: 1px solid #282828; }
+        .month-link { font-size: 13px; color: var(--sp-light); padding: 8px 10px; cursor: pointer; display: block; }
+        .month-link:hover { color: var(--sp-green); background: rgba(255,255,255,0.05); }
+
+        /* Main Content area */
+        .content-area { background: linear-gradient(to bottom, #222, var(--sp-dark)); border-radius: 8px; overflow-y: auto; padding: 20px; position: relative; }
+        
+        /* Grid Home per Kotak (Style Awal) */
+        .home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 15px; margin-top: 20px; }
+        .sp-card { background: #181818; padding: 15px; border-radius: 8px; cursor: pointer; transition: 0.3s; position: relative; }
+        .sp-card:hover { background: #282828; transform: translateY(-5px); }
+        .sp-card img { width: 100%; aspect-ratio: 1; border-radius: 5px; margin-bottom: 10px; box-shadow: 0 8px 15px rgba(0,0,0,0.5); }
+        .sp-card b { font-size: 14px; display: block; }
+        .sp-card span { font-size: 12px; color: var(--sp-light); }
+
+        /* Pop-up Frame Foto Bulan */
+        #photo-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 2000; display: none; align-items: center; justify-content: center; padding: 20px; }
+        .frame-container { background: white; padding: 15px 15px 40px; border-radius: 5px; transform: rotate(-2deg); max-width: 300px; position: relative; box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
+        .frame-container img { width: 100%; border: 1px solid #ddd; }
+        .frame-container .caption { font-family: 'Dancing Script', cursive; color: #333; text-align: center; margin-top: 15px; font-size: 1.2rem; }
+        .close-frame { position: absolute; top: -40px; right: 0; color: white; font-size: 30px; cursor: pointer; }
+
+        /* --- FITUR KHUSUS --- */
+        .page { display: none; }
+        .page.active { display: block; }
+
+        /* Puzzle Hati */
+        #puzzle-board { display: grid; grid-template-columns: repeat(3, 80px); gap: 5px; justify-content: center; margin: 20px auto; clip-path: url(#heart-clip); }
+        .tile { width: 80px; height: 80px; background-size: 240px 240px; cursor: pointer; border: 1px solid #333; }
+        .tile.selected { border: 2px solid var(--sp-green); }
+
+        /* Jar */
+        .jar-box { width: 180px; height: 250px; background: url('https://i.pinimg.com/564x/a4/6e/0d/a46e0df0727931c8173428982317b302.jpg') no-repeat center; background-size: contain; margin: 20px auto; position: relative; }
+        .jar-heart { position: absolute; cursor: pointer; font-size: 20px; animation: bounce 2s infinite ease-in-out; }
+
+        /* Photobooth Strip */
+        .booth-area { border: 2px dashed var(--sp-grey); padding: 30px; border-radius: 15px; text-align: center; cursor: pointer; position: relative; overflow: hidden; height: 200px; }
+        .strip-result { position: absolute; width: 80px; background: white; padding: 5px; top: 100%; left: 50%; transform: translateX(-50%); transition: 2s; box-shadow: 0 10px 30px #000; color: black; font-size: 8px; }
+        .strip-result.active { top: 10px; }
+        .strip-result img { width: 100%; margin-bottom: 5px; }
+
+        /* --- PLAYER BAR --- */
+        .player-bar { grid-column: span 3; background: black; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-top: 1px solid #1a1a1a; }
+        .p-info { display: flex; align-items: center; gap: 15px; width: 30%; }
+        .p-info img { width: 56px; border-radius: 4px; animation: rotate 10s linear infinite paused; }
+        .playing img { animation-play-state: running; }
+        @keyframes rotate { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <audio id="main-song" loop> <source src="https://files.catbox.moe/p946m3.mp3" type="audio/mpeg"> </audio>
+
+    <div id="lock-screen">
+        <div class="heart-gembok" onclick="document.querySelector('.pin-input').style.display='block'">❤️</div>
+        <h2 style="font-family: 'Dancing Script', cursive; font-size: 2.5rem; margin-top: 20px;">For Doni Perdana</h2>
+        <p style="color: var(--sp-light);">Klik hati untuk membuka dunia kita</p>
+        <div class="pin-input">
+            <input type="text" maxlength="1" class="pin"> <input type="text" maxlength="1" class="pin"> <input type="text" maxlength="1" class="pin">
+            <input type="text" maxlength="1" class="pin"> <input type="text" maxlength="1" class="pin"> <input type="text" maxlength="1" class="pin">
+        </div>
+    </div>
+
+    <div id="main-app">
+        <div class="sidebar">
+            <div class="nav-item active" onclick="navTo('home-pg')">🏠 Home</div>
+            <div class="nav-item" onclick="navTo('reasons-pg')">💝 100 Reasons</div>
+            <div class="nav-item" onclick="navTo('extra-pg')">🧩 Fun Games</div>
+            <div class="timeline-container">
+                <div style="font-size: 11px; font-weight: 900; color: white; margin: 10px 0 5px 10px; letter-spacing: 1px;">MEMORIES TIMELINE</div>
+                <div id="sidebar-months"></div>
+            </div>
+        </div>
+
+        <div class="content-area">
+            <div id="home-pg" class="page active">
+                <div style="padding: 20px; background: linear-gradient(transparent, rgba(0,0,0,0.8)); border-radius: 15px; margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.1);">
+                    <h1 style="font-size: 3.5rem; margin: 0; font-family: 'Dancing Script'; color: var(--romance);">Happy Anniversary 1th</h1>
+                    <p>"Di antara jutaan lagu, kamu adalah favoritku. Makasih ya sudah jadi bagian dari hidupku selama setahun ini, Don."</p>
+                </div>
+
+                <h3>Dibuat Untuk Doni Perdana</h3>
+                <div class="home-grid">
+                    <div class="sp-card" onclick="navTo('moment-pg')">
+                        <img src="https://via.placeholder.com/200/ff4d6d/fff?text=Moment+Video">
+                        <b>Our 2026 Wrapped</b>
+                        <span>Video kenangan setahun kita</span>
+                    </div>
+                    <div class="sp-card" onclick="navTo('music-pg')">
+                        <img src="https://via.placeholder.com/200/1DB954/fff?text=Our+Top+Song">
+                        <b>Favorite Tracks</b>
+                        <span>Lagu-lagu yang sering kita putar</span>
+                    </div>
+                    <div class="sp-card" onclick="openBlend()">
+                        <img src="https://via.placeholder.com/200/509BF5/fff?text=Relationship+Blend">
+                        <b>Compatibility Blend</b>
+                        <span>Check seberapa cocok kita</span>
+                    </div>
+                    <div class="sp-card" onclick="navTo('wishlist-pg')">
+                        <img src="https://via.placeholder.com/200/FFD700/000?text=Wishlist">
+                        <b>Our Wishlist</b>
+                        <span>Apa aja yang udah kita capai?</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="music-pg" class="page">
+                <h2>Lagu Favorit Berdua</h2>
+                <div id="playlist-long">
+                    <div style="display: flex; align-items: center; gap: 15px; padding: 10px; border-radius: 8px; cursor: pointer;" onclick="playThis('Lover', 'Taylor Swift')">
+                        <img src="https://i.scdn.co/image/ab67616d0000b273e787cffec20aa2a0a78f4729" width="50">
+                        <div><b>Lover</b><br><span style="color: var(--sp-light); font-size: 12px;">Taylor Swift</span></div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 15px; padding: 10px; border-radius: 8px; cursor: pointer;" onclick="playThis('Die With A Smile', 'Bruno Mars')">
+                        <img src="https://i.scdn.co/image/ab67616d0000b273cbfed62fc9a632c0d8327914" width="50">
+                        <div><b>Die With A Smile</b><br><span style="color: var(--sp-light); font-size: 12px;">Bruno Mars & Lady Gaga</span></div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 15px; padding: 10px; border-radius: 8px; cursor: pointer;" onclick="playThis('Perfect', 'Ed Sheeran')">
+                        <img src="https://i.scdn.co/image/ab67616d0000b273ba55eed30ca10e756157f495" width="50">
+                        <div><b>Perfect</b><br><span style="color: var(--sp-light); font-size: 12px;">Ed Sheeran</span></div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 15px; padding: 10px; border-radius: 8px; cursor: pointer;" onclick="playThis('Yellow', 'Coldplay')">
+                        <img src="https://i.scdn.co/image/ab67616d0000b27382289467655075d6540c4224" width="50">
+                        <div><b>Yellow</b><br><span style="color: var(--sp-light); font-size: 12px;">Coldplay</span></div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 15px; padding: 10px; border-radius: 8px; cursor: pointer;" onclick="playThis('Cant Help Falling in Love', 'Elvis')">
+                        <img src="https://via.placeholder.com/50/ff4d6d/fff?text=♥" width="50">
+                        <div><b>Cant Help Falling in Love</b><br><span style="color: var(--sp-light); font-size: 12px;">Elvis Presley</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="moment-pg" class="page">
+                <h2>Wrapped Moment Video</h2>
+                <div style="width: 100%; max-width: 400px; aspect-ratio: 9/16; background: #000; border-radius: 12px; border: 2px solid var(--romance); margin: 20px auto; overflow: hidden;">
+                    <video width="100%" height="100%" controls>
+                        <source src="LINK_VIDEO_KAMU.mp4" type="video/mp4">
+                    </video>
+                </div>
+                <div style="text-align: center; font-family: 'Dancing Script'; font-size: 1.5rem;">"365 Days, 1000 Memories."</div>
+            </div>
+
+            <div id="reasons-pg" class="page">
+                <h2>100 Reasons Why</h2>
+                <div id="reason-container" style="height: 400px; overflow-y: auto; background: rgba(0,0,0,0.3); border-radius: 10px; padding: 20px;"></div>
+            </div>
+
+            <div id="extra-pg" class="page">
+                <h3>🧩 Heart Puzzle</h3>
+                <div id="puzzle-board"></div>
+                
+                <h3 style="margin-top: 40px;">🍯 Jar of Hearts</h3>
+                <div class="jar-box" id="jar-area"></div>
+
+                <h3 style="margin-top: 40px;">📸 Scrapbook Photobooth</h3>
+                <div class="booth-area" onclick="takePhoto()">
+                    <p>TAP TO CAPTURE MOMENT</p>
+                    <div class="strip-result" id="photo-strip">
+                        <img src="https://via.placeholder.com/100x130/000/fff?text=Doni">
+                        <img src="https://via.placeholder.com/100x130/ff4d6d/fff?text=Me">
+                        <img src="https://via.placeholder.com/100x130/222/fff?text=Us">
+                        <p style="text-align: center; margin: 0; font-weight: 900;">27.01.2026</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="wishlist-pg" class="page">
+                <h2>Our Wishlist ✅</h2>
+                <div style="display: flex; flex-direction: column; gap: 15px;">
+                    <div style="background: var(--sp-grey); padding: 15px; border-radius: 10px;">✅ Rayain Anniv 1 Tahun Bareng</div>
+                    <div style="background: var(--sp-grey); padding: 15px; border-radius: 10px;">✅ Bikin Playlist Berdua</div>
+                    <div style="background: var(--sp-grey); padding: 15px; border-radius: 10px;">✅ Motoran Sore Sampe Malem</div>
+                    <div style="background: var(--sp-grey); padding: 15px; border-radius: 10px; border-left: 5px solid var(--sp-green);">⬜ Liburan ke Luar Kota Bareng</div>
+                </div>
+            </div>
+
+            <div id="blend-overlay" style="position: absolute; inset:0; background: linear-gradient(135deg, #1e3264, #1DB954); display: none; padding: 40px; z-index: 500;">
+                <span style="float: right; cursor: pointer; font-size: 30px;" onclick="this.parentElement.style.display='none'">×</span>
+                <h1 style="text-align: center;">Relationship Blend</h1>
+                <div style="width: 150px; height: 150px; border: 8px solid white; border-radius: 50%; margin: 20px auto; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; font-weight: 900;">99.9%</div>
+                <h2 style="text-align: center;">Soulmates Forever!</h2>
+                <p style="text-align: center; margin-top: 30px;">"Seberapa jauh pun lagu berputar, melodi kita tetap satu irama."</p>
+            </div>
+        </div>
+
+        <div style="background: var(--sp-dark); border-radius: 8px; padding: 20px;">
+            <p style="font-size: 13px; font-weight: bold; color: var(--sp-light);">NOW PLAYING VIEW</p>
+            <img src="https://i.scdn.co/image/ab67616d0000b273760a724810e9f3b5894ca134" id="now-playing-img" style="width: 100%; border-radius: 8px; margin: 20px 0;">
+            <h2 id="now-playing-title" style="margin: 0;">Scott Street</h2>
+            <p id="now-playing-artist" style="color: var(--sp-light);">Phoebe Bridgers</p>
+            <div style="background: #282828; padding: 15px; border-radius: 10px; margin-top: 30px; font-size: 12px;">
+                <b>About the Artist</b><br>
+                Lagu ini mewakili perasaan aku ke kamu hari ini.
+            </div>
+        </div>
+
+        <div class="player-bar" id="player">
+            <div class="p-info">
+                <img src="https://i.scdn.co/image/ab67616d0000b273760a724810e9f3b5894ca134">
+                <div>
+                    <div style="font-size: 14px; font-weight: bold;">Scott Street</div>
+                    <div style="font-size: 11px; color: var(--sp-light);">Phoebe Bridgers</div>
+                </div>
+            </div>
+            <div style="width: 40%; text-align: center;">
+                <div style="font-size: 24px;">⏮ ⏸ ⏭</div>
+                <div style="display: flex; align-items: center; gap: 10px; margin-top: 5px;">
+                    <span style="font-size: 11px;">1:11</span>
+                    <div style="flex:1; height: 4px; background: #4f4f4f; border-radius: 2px;"><div style="width: 30%; height:100%; background:white;"></div></div>
+                    <span style="font-size: 11px;">5:05</span>
+                </div>
+            </div>
+            <div style="width: 30%; text-align: right; color: var(--sp-light);">🔊 [=========]</div>
+        </div>
+    </div>
+
+    <div id="photo-overlay">
+        <span class="close-frame" onclick="this.parentElement.style.display='none'">×</span>
+        <div class="frame-container">
+            <img src="https://via.placeholder.com/300" id="frame-img">
+            <div class="caption" id="frame-caption">Memory in Jan 2025</div>
+        </div>
+    </div>
+
+    <svg width="0" height="0">
+        <defs>
+            <clipPath id="heart-clip" clipPathUnits="objectBoundingBox">
+                <path d="M.5,1 C.5,1 0,.7 0,.3 A.25,.25 0 1,1 .5,.3 A.25,.25 0 1,1 1,.3 C1,.7 .5,1 .5,1" />
+            </clipPath>
+        </defs>
+    </svg>
+
+    <script>
+        const PIN = "270125";
+        let tiles = [0,1,2,3,4,5,6,7,8];
+        let selectedTile = null;
+
+        // 1. PIN & UNLOCK
+        const pins = document.querySelectorAll('.pin');
+        pins.forEach((p, i) => {
+            p.addEventListener('input', () => {
+                if(p.value && i < 5) pins[i+1].focus();
+                let code = ""; pins.forEach(x => code += x.value);
+                if(code === PIN) unlock();
+            });
+        });
+
+        function unlock() {
+            document.getElementById('lock-screen').style.transform = 'translateY(-100%)';
+            document.getElementById('main-app').style.display = 'grid';
+            document.getElementById('main-song').play();
+            document.getElementById('player').classList.add('playing');
+            initApp();
+        }
+
+        function initApp() {
+            genSidebarMonths();
+            genReasons();
+            renderPuzzle();
+            genJarHearts();
+            setInterval(spawnHeart, 800);
+        }
+
+        // 2. TIMELINE GEN
+        function genSidebarMonths() {
+            const container = document.getElementById('sidebar-months');
+            const months = ["Januari 2025", "Februari 2025", "Maret 2025", "April 2025", "Mei 2025", "Juni 2025", "Juli 2025", "Agustus 2025", "September 2025", "Oktober 2025", "November 2025", "Desember 2025", "Januari 2026"];
+            months.forEach(m => {
+                container.innerHTML += `<div class="month-link" onclick="openPhotoFrame('${m}')"># ${m}</div>`;
+            });
+        }
+
+        function openPhotoFrame(month) {
+            document.getElementById('photo-overlay').style.display = 'flex';
+            document.getElementById('frame-caption').innerText = "Our Moment in " + month;
+            // Ganti src gambar berdasarkan bulan jika ada
+        }
+
+        // 3. PUZZLE
+        function renderPuzzle() {
+            const board = document.getElementById('puzzle-board');
+            board.innerHTML = "";
+            tiles.forEach((t, i) => {
+                const div = document.createElement('div');
+                div.className = 'tile';
+                div.style.backgroundPosition = `${-(t%3)*80}px ${-Math.floor(t/3)*80}px`;
+                div.onclick = () => {
+                    if(selectedTile === null) {
+                        selectedTile = i;
+                        div.classList.add('selected');
+                    } else {
+                        let temp = tiles[selectedTile];
+                        tiles[selectedTile] = tiles[i];
+                        tiles[i] = temp;
+                        selectedTile = null;
+                        renderPuzzle();
+                    }
+                };
+                board.appendChild(div);
+            });
+        }
+
+        // 4. JAR
+        function genJarHearts() {
+            const jar = document.getElementById('jar-area');
+            for(let i=0; i<8; i++) {
+                const h = document.createElement('div');
+                h.className = 'jar-heart';
+                h.innerHTML = "💚";
+                h.style.left = Math.random()*70+15+"%";
+                h.style.top = Math.random()*50+20+"%";
+                h.onclick = () => alert("I Love You Doni!");
+                jar.appendChild(h);
+            }
+        }
+
+        // 5. REASONS
+        function genReasons() {
+            const cont = document.getElementById('reason-container');
+            for(let i=1; i<=100; i++) {
+                cont.innerHTML += `<div class="reason-item"><b>${i}.</b> Kamu selalu ada buat aku dan bikin aku ngerasa spesial.</div>`;
+            }
+        }
+
+        // 6. UTILS
+        function navTo(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+
+        function spawnHeart() {
+            const h = document.createElement('div');
+            h.className = 'floating-heart';
+            h.innerHTML = "❤️";
+            h.style.left = Math.random() * 100 + "vw";
+            document.body.appendChild(h);
+            setTimeout(() => h.remove(), 5000);
+        }
+
+        function takePhoto() {
+            document.getElementById('photo-strip').classList.add('active');
+        }
+
+        function openBlend() {
+            document.getElementById('blend-overlay').style.display = 'block';
+        }
+
+        function playThis(title, artist) {
+            document.getElementById('now-playing-title').innerText = title;
+            document.getElementById('now-playing-artist').innerText = artist;
+            alert("Sedang memutar: " + title);
+        }
+    </script>
+</body>
+</html>
